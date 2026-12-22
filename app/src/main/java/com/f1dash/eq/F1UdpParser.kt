@@ -21,6 +21,20 @@ class F1UdpParser(
     private var bestLapMs: Long = Long.MAX_VALUE
     private var lastFrameSent: Long = 0
 
+    private val maxTrackMeters = 8000
+    private val currentLapTrace = LongArray(maxTrackMeters) { -1L }
+    private val bestLapTrace = LongArray(maxTrackMeters) { -1L }
+    private var hasBestTrace = false
+    private var lastLapNumber = -1
+    private var lastTrackId = -1
+
+    private var pbS1Ms: Long = Long.MAX_VALUE
+    private var pbS2Ms: Long = Long.MAX_VALUE
+    private var pbS3Ms: Long = Long.MAX_VALUE
+    private var sessionBestS1Ms: Long = Long.MAX_VALUE
+    private var sessionBestS2Ms: Long = Long.MAX_VALUE
+    private var sessionBestS3Ms: Long = Long.MAX_VALUE
+
     override fun run() {
         try {
             socket = DatagramSocket(null).apply {
@@ -72,6 +86,21 @@ class F1UdpParser(
         }
     }
 
+    private fun resetSessionRecords() {
+        bestLapMs = Long.MAX_VALUE
+        hasBestTrace = false
+        lastLapNumber = -1
+        currentLapTrace.fill(-1L)
+        bestLapTrace.fill(-1L)
+        pbS1Ms = Long.MAX_VALUE
+        pbS2Ms = Long.MAX_VALUE
+        pbS3Ms = Long.MAX_VALUE
+        sessionBestS1Ms = Long.MAX_VALUE
+        sessionBestS2Ms = Long.MAX_VALUE
+        sessionBestS3Ms = Long.MAX_VALUE
+        state.put("delta", 0.0)
+    }
+
     private fun parseSessionPacket(bb: ByteBuffer) {
         bb.get()
         bb.get()
@@ -79,7 +108,13 @@ class F1UdpParser(
         val totalLaps = bb.get().toInt() and 0xFF
         bb.short
         bb.get()
-        bb.get()
+        val trackId = bb.get().toInt()
+
+        if (trackId != lastTrackId) {
+            lastTrackId = trackId
+            resetSessionRecords()
+        }
+
         bb.get()
         bb.short
         bb.short
@@ -117,6 +152,22 @@ class F1UdpParser(
 
     private fun parseLapDataPacket(bb: ByteBuffer, playerIdx: Int) {
         val structSize = 57
+
+        for (i in 0 until 22) {
+            val offset = 29 + (i * structSize)
+            if (bb.limit() >= offset + 14) {
+                val otherLastLap = bb.getInt(offset).toLong() and 0xFFFFFFFFL
+                val oS1Ms = (bb.getShort(offset + 8).toInt() and 0xFFFF) + ((bb.get(offset + 10).toInt() and 0xFF) * 60000L)
+                val oS2Ms = (bb.getShort(offset + 11).toInt() and 0xFFFF) + ((bb.get(offset + 13).toInt() and 0xFF) * 60000L)
+                if (oS1Ms in 1 until sessionBestS1Ms) sessionBestS1Ms = oS1Ms
+                if (oS2Ms in 1 until sessionBestS2Ms) sessionBestS2Ms = oS2Ms
+                if (otherLastLap > 0 && oS1Ms > 0 && oS2Ms > 0) {
+                    val oS3Ms = otherLastLap - oS1Ms - oS2Ms
+                    if (oS3Ms in 1 until sessionBestS3Ms) sessionBestS3Ms = oS3Ms
+                }
+            }
+        }
+
         val baseOffset = 29 + (playerIdx * structSize)
         if (bb.limit() < baseOffset + structSize) return
 
@@ -131,22 +182,60 @@ class F1UdpParser(
         val deltaCarInFrontMin = bb.get().toInt() and 0xFF
         bb.short
         bb.get()
-        bb.float
+        val lapDistance = bb.float
         bb.float
         val safetyCarDelta = bb.float
         val carPos = bb.get().toInt() and 0xFF
         val currentLapNum = bb.get().toInt() and 0xFF
         val pitStatus = bb.get().toInt() and 0xFF
         val numPitStops = bb.get().toInt() and 0xFF
+        bb.get()
+        val currentLapInvalid = bb.get().toInt() and 0xFF
+
+        if (lastLapNumber != -1 && currentLapNum != lastLapNumber) {
+            if (currentLapNum < lastLapNumber) {
+                currentLapTrace.fill(-1L)
+            } else {
+                if (lastLapMs in 1 until bestLapMs) {
+                    bestLapMs = lastLapMs
+                    state.put("bestLap", formatLapTime(bestLapMs))
+                    System.arraycopy(currentLapTrace, 0, bestLapTrace, 0, maxTrackMeters)
+                    hasBestTrace = true
+                }
+                currentLapTrace.fill(-1L)
+            }
+        } else if (lastLapMs in 1 until bestLapMs) {
+            bestLapMs = lastLapMs
+            state.put("bestLap", formatLapTime(bestLapMs))
+        }
+        lastLapNumber = currentLapNum
+
+        val meterIdx = lapDistance.toInt()
+        if (meterIdx in 0 until maxTrackMeters && currLapMs > 0) {
+            if (currentLapInvalid == 0) {
+                currentLapTrace[meterIdx] = currLapMs
+            }
+            if (hasBestTrace) {
+                val refTime = findReferenceTime(meterIdx)
+                if (refTime > 0) {
+                    val deltaSec = (currLapMs - refTime) / 1000.0
+                    state.put("delta", deltaSec)
+                }
+            }
+        }
 
         val s1TotalMs = (s1MinPart * 60000L) + s1MsPart
         val s2TotalMs = (s2MinPart * 60000L) + s2MsPart
         val s3TotalMs = if (lastLapMs > 0 && s1TotalMs > 0 && s2TotalMs > 0) (lastLapMs - s1TotalMs - s2TotalMs) else 0L
 
-        if (lastLapMs in 1 until bestLapMs) {
-            bestLapMs = lastLapMs
-            state.put("bestLap", formatLapTime(bestLapMs))
-        }
+        if (s1TotalMs in 1..pbS1Ms) pbS1Ms = s1TotalMs
+        if (s2TotalMs in 1..pbS2Ms) pbS2Ms = s2TotalMs
+        if (s3TotalMs in 1..pbS3Ms) pbS3Ms = s3TotalMs
+
+        val s1Color = getSectorColor(s1TotalMs, pbS1Ms, sessionBestS1Ms)
+        val s2Color = getSectorColor(s2TotalMs, pbS2Ms, sessionBestS2Ms)
+        val s3Color = getSectorColor(s3TotalMs, pbS3Ms, sessionBestS3Ms)
+
         if (lastLapMs > 0) state.put("lastLap", formatLapTime(lastLapMs))
         if (currLapMs > 0) state.put("currLap", formatLapTime(currLapMs))
 
@@ -175,11 +264,11 @@ class F1UdpParser(
 
         val sectors = JSONObject().apply {
             put("s1", if (s1TotalMs > 0) formatSectorTime(s1TotalMs) else "--.---")
-            put("s1Color", 0)
+            put("s1Color", s1Color)
             put("s2", if (s2TotalMs > 0) formatSectorTime(s2TotalMs) else "--.---")
-            put("s2Color", 0)
+            put("s2Color", s2Color)
             put("s3", if (s3TotalMs > 0) formatSectorTime(s3TotalMs) else "--.---")
-            put("s3Color", 0)
+            put("s3Color", s3Color)
         }
         state.put("sectors", sectors)
 
@@ -187,7 +276,27 @@ class F1UdpParser(
         pitWin.put("stops", numPitStops)
         state.put("pitWin", pitWin)
     }
-        private fun parseCarSetupPacket(bb: ByteBuffer, playerIdx: Int) {
+
+    private fun findReferenceTime(meterIdx: Int): Long {
+        if (bestLapTrace[meterIdx] > 0) return bestLapTrace[meterIdx]
+        for (offset in 1..15) {
+            if (meterIdx - offset >= 0 && bestLapTrace[meterIdx - offset] > 0) {
+                return bestLapTrace[meterIdx - offset]
+            }
+            if (meterIdx + offset < maxTrackMeters && bestLapTrace[meterIdx + offset] > 0) {
+                return bestLapTrace[meterIdx + offset]
+            }
+        }
+        return -1L
+    }
+
+    private fun getSectorColor(currMs: Long, pbMs: Long, sessionBestMs: Long): Int {
+        if (currMs <= 0) return 0
+        if (currMs <= sessionBestMs) return 3
+        if (currMs <= pbMs) return 2
+        return 1
+    }
+    private fun parseCarSetupPacket(bb: ByteBuffer, playerIdx: Int) {
         val structSize = 50
         val baseOffset = 29 + (playerIdx * structSize)
         if (bb.limit() < baseOffset + 10) return
@@ -322,4 +431,3 @@ class F1UdpParser(
         socket?.close()
     }
 }
-
