@@ -51,7 +51,7 @@ class F1UdpParser(
                 val bb = ByteBuffer.wrap(packet.data, 0, packet.length).order(ByteOrder.LITTLE_ENDIAN)
 
                 val packetFormat = bb.short.toInt() and 0xFFFF
-                if (packetFormat < 2024) continue
+                if (packetFormat < 2023) continue
                 bb.get()
                 bb.get()
                 bb.get()
@@ -65,6 +65,7 @@ class F1UdpParser(
                 bb.get()
 
                 if (playerIdx >= 22) continue
+                state.put("connected", true)
 
                 when (packetId) {
                     1 -> parseSessionPacket(bb)
@@ -102,6 +103,7 @@ class F1UdpParser(
     }
 
     private fun parseSessionPacket(bb: ByteBuffer) {
+        if (bb.limit() < 650) return
         bb.get()
         bb.get()
         bb.get()
@@ -149,7 +151,6 @@ class F1UdpParser(
         pitWin.put("latest", pitLatestLap)
         state.put("pitWin", pitWin)
     }
-
     private fun parseLapDataPacket(bb: ByteBuffer, playerIdx: Int) {
         val structSize = 57
 
@@ -210,16 +211,18 @@ class F1UdpParser(
         }
         lastLapNumber = currentLapNum
 
-        val meterIdx = lapDistance.toInt()
-        if (meterIdx in 0 until maxTrackMeters && currLapMs > 0) {
-            if (currentLapInvalid == 0) {
-                currentLapTrace[meterIdx] = currLapMs
-            }
-            if (hasBestTrace) {
-                val refTime = findReferenceTime(meterIdx)
-                if (refTime > 0) {
-                    val deltaSec = (currLapMs - refTime) / 1000.0
-                    state.put("delta", deltaSec)
+        if (!lapDistance.isNaN() && !lapDistance.isInfinite()) {
+            val meterIdx = lapDistance.toInt()
+            if (meterIdx in 0 until maxTrackMeters && currLapMs > 0) {
+                if (currentLapInvalid == 0) {
+                    currentLapTrace[meterIdx] = currLapMs
+                }
+                if (hasBestTrace) {
+                    val refTime = findReferenceTime(meterIdx)
+                    if (refTime > 0) {
+                        val deltaSec = (currLapMs - refTime) / 1000.0
+                        state.put("delta", deltaSec)
+                    }
                 }
             }
         }
@@ -242,7 +245,7 @@ class F1UdpParser(
         state.put("pos", carPos)
         state.put("lap", currentLapNum)
         state.put("pit", if (pitStatus > 0) 1 else 0)
-        state.put("scDelta", safetyCarDelta)
+        state.put("scDelta", if (safetyCarDelta.isNaN() || safetyCarDelta.isInfinite()) 0.0 else safetyCarDelta.toDouble())
 
         val gapAheadSec = ((deltaCarInFrontMin * 60000L) + deltaCarInFrontMs) / 1000.0
         state.put("gapAhead", gapAheadSec)
@@ -276,7 +279,6 @@ class F1UdpParser(
         pitWin.put("stops", numPitStops)
         state.put("pitWin", pitWin)
     }
-
     private fun findReferenceTime(meterIdx: Int): Long {
         if (bestLapTrace[meterIdx] > 0) return bestLapTrace[meterIdx]
         for (offset in 1..15) {
@@ -296,6 +298,7 @@ class F1UdpParser(
         if (currMs <= pbMs) return 2
         return 1
     }
+
     private fun parseCarSetupPacket(bb: ByteBuffer, playerIdx: Int) {
         val structSize = 50
         val baseOffset = 29 + (playerIdx * structSize)
@@ -406,10 +409,10 @@ class F1UdpParser(
         val frWear = bb.float
 
         val tyres = state.optJSONObject("tyres") ?: JSONObject()
-        tyres.put("flWear", flWear)
-        tyres.put("frWear", frWear)
-        tyres.put("rlWear", rlWear)
-        tyres.put("rrWear", rrWear)
+        tyres.put("flWear", if (flWear.isNaN()) 0.0 else flWear.toDouble())
+        tyres.put("frWear", if (frWear.isNaN()) 0.0 else frWear.toDouble())
+        tyres.put("rlWear", if (rlWear.isNaN()) 0.0 else rlWear.toDouble())
+        tyres.put("rrWear", if (rrWear.isNaN()) 0.0 else rrWear.toDouble())
         state.put("tyres", tyres)
     }
 
