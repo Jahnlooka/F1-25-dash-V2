@@ -39,7 +39,8 @@ class F1UdpParser(
         try {
             socket = DatagramSocket(null).apply {
                 reuseAddress = true
-                bind(InetSocketAddress(port))
+                 broadcast = true
+                bind(InetSocketAddress("0.0.0.0", port))
             }
             val buffer = ByteArray(2048)
 
