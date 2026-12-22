@@ -6,6 +6,7 @@ import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -33,10 +34,12 @@ class MainActivity : AppCompatActivity() {
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.allowFileAccess = true
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             settings.cacheMode = WebSettings.LOAD_NO_CACHE
             webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
             setInitialScale(100)
         }
 
@@ -45,7 +48,10 @@ class MainActivity : AppCompatActivity() {
 
         udpParser = F1UdpParser(20777) { jsonPayload ->
             runOnUiThread {
-                webView.evaluateJavascript("if(window.updateTelemetry){window.updateTelemetry($jsonPayload);}", null)
+                webView.evaluateJavascript(
+                    "if(typeof window.updateTelemetry === 'function'){ window.updateTelemetry($jsonPayload); }",
+                    null
+                )
             }
         }.also { it.start() }
     }
