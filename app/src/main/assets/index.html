@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=960, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mercedes-AMG F1 EQ Performance - Echo Show 5 (960x480)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Arial Narrow', 'Roboto Condensed', 'Consolas', sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html, body {
+    width: 960px;
+    height: 480px;
+    background-color: #000000;
+    color: #ffffff;
+    overflow: hidden;
+  }
+
+  /* Contenitore esatto 960x480 per Echo Show 5 */
+  .dash-container {
+    position: relative;
+    width: 960px;
+    height: 480px;
+    background-color: #000000;
+    border: 2px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ================= OVERLAY POPUP A TUTTO SCHERMO ================= */
+  .fullscreen-popup {
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+    border: 8px solid #ffffff;
+    text-align: center;
+    padding: 24px 36px;
+    overflow: hidden;
+  }
+
+  .fullscreen-popup.visible {
+    display: flex;
+  }
+
+  .fullscreen-popup.blink {
+    animation: popupBlink 0.25s infinite alternate;
+  }
+
+  @keyframes popupBlink {
+    from { filter: brightness(1); }
+    to   { filter: brightness(0.45); }
+  }
+
+  .popup-title {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .popup-value {
+    font-size: 120px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* ================= LAYOUT DEDICATO SAFETY CAR / VSC ================= */
+  .sc-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 500;
+    background: #000000;
+    display: none;
+    grid-template-columns: 76px 804px 76px;
+  }
+
+  .sc-screen.active {
+    display: grid;
+  }
+
+  .sc-main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .sc-header {
+    height: 54px;
+    background: #ffe600;
+    color: #000000;
+    border-bottom: 2px solid #ffffff;
+    display: grid;
+    grid-template-columns: 150px 1fr 150px;
+    align-items: center;
+    padding: 0 16px;
+    font-weight: 900;
+  }
+
+  .sc-header-left {
+    font-size: 28px;
+    text-align: left;
+  }
+
+  .sc-header-title {
+    font-size: 33px;
+    letter-spacing: 2px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .sc-header-right {
+    font-size: 28px;
+    text-align: right;
+  }
+
+  .sc-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 165px 474px 165px;
+    border-bottom: 2px solid #ffffff;
+    overflow: hidden;
+  }
+
+  .sc-tyre-col {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .sc-tyre-col.left  { border-right: 2px solid #ffffff; }
+  .sc-tyre-col.right { border-left: 2px solid #ffffff; }
+
+  .sc-tyre-box {
+    background: #00c8b4;
+    color: #000000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 2px solid #ffffff;
+    transition: background-color 0.15s;
+  }
+
+  .sc-tyre-box:last-child {
+    border-bottom: none;
+  }
+
+  .sc-tyre-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .sc-tyre-lbl {
+    font-size: 28px;
+    font-weight: 900;
+  }
+
+  .sc-tyre-wear {
+    font-size: 26px;
+    font-weight: 900;
+  }
+
+  .sc-tyre-temp {
+    font-size: 54px;
+    font-weight: 900;
+    text-align: center;
+    line-height: 0.95;
+  }
+
+  .sc-delta-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 18px 20px;
+    background: #050505;
+  }
+
+  .sc-delta-lbl {
+    font-size: 24px;
+    font-weight: 900;
+    color: #ffe600;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  .sc-delta-big {
+    font-size: 168px;
+    font-weight: 900;
+    line-height: 0.9;
+    color: #00e640;
+    text-align: center;
+  }
+
+  .sc-bar-wrap {
+    width: 100%;
+    height: 36px;
+    background: #181818;
+    border: 2px solid #ffffff;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sc-bar-zero {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: #ffffff;
+    transform: translateX(-50%);
+    z-index: 3;
+  }
+
+  .sc-bar-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 0%;
+    background: #00e640;
+    transition: all 0.08s linear;
+  }
+
+  .sc-footer {
+    height: 86px;
+    display: grid;
+    grid-template-columns: 120px 160px 214px 160px 150px;
+    align-items: center;
+  }
+
+  .sc-foot-cell {
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    border-right: 2px solid #ffffff;
+    font-weight: 900;
+  }
+
+  .sc-foot-cell:last-child {
+    border-right: none;
+  }
+
+  .sc-foot-val {
+    font-size: 46px;
+    line-height: 1;
+  }
+
+  /* ================= LAYOUT GARA NORMALE ================= */
+  .normal-screen {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-row {
+    height: 112px;
+    min-height: 112px;
+    max-height: 112px;
+    display: grid;
+    grid-template-columns: 76px 804px 76px;
+    border-bottom: 2px solid #ffffff;
+  }
+
+  .flag-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 6px 0;
+    background: #050505;
+    overflow: hidden;
+    transition: background-color 0.1s;
+  }
+
+  .flag-box.left  { border-right: 2px solid #ffffff; }
+  .flag-box.right { border-left: 2px solid #ffffff; }
+
+  .flag-led {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #16181d;
+    border: 2px solid #2e323b;
+    transition: all 0.08s;
+  }
+
+  /* Bandiera Gialla / Safety Car */
+  .flag-box.yellow { background: rgba(255, 230, 0, 0.16); animation: blinkFlag 0.35s infinite alternate; }
+  .flag-box.yellow .flag-led { background: #ffe600; border-color: #ffffff; box-shadow: 0 0 16px #ffe600; }
+
+  /* Bandiera Blu */
+  .flag-box.blue { background: rgba(0, 136, 255, 0.2); animation: blinkFlag 0.35s infinite alternate; }
+  .flag-box.blue .flag-led { background: #0099ff; border-color: #ffffff; box-shadow: 0 0 16px #0099ff; }
+
+  /* Bandiera Verde */
+  .flag-box.green { background: rgba(0, 230, 64, 0.18); }
+  .flag-box.green .flag-led { background: #00ff44; border-color: #ffffff; box-shadow: 0 0 16px #00ff44; }
+
+  /* Bandiera Rossa */
+  .flag-box.red { background: rgba(255, 30, 30, 0.22); animation: blinkFlag 0.3s infinite alternate; }
+  .flag-box.red .flag-led { background: #ff1e1e; border-color: #ffffff; box-shadow: 0 0 16px #ff1e1e; }
+
+  @keyframes blinkFlag {
+    from { opacity: 1; }
+    to   { opacity: 0.25; }
+  }
+
+  .top-center {
+    width: 804px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .brand-banner {
+    height: 26px;
+    min-height: 26px;
+    border-bottom: 2px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #cccccc;
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+
+  .demo-badge {
+    position: absolute;
+    right: 8px;
+    font-size: 11px;
+    font-weight: 900;
+    color: #ffe600;
+    letter-spacing: 1px;
+  }
+
+  .top-telemetry {
+    height: 84px;
+    display: grid;
+    grid-template-columns: 155px 275px 219px 155px;
+    align-items: center;
+  }
+
+  .top-cell {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    padding: 0 6px;
+  }
+
+  .top-cell.border-l { border-left: 2px solid #ffffff; }
+  .top-cell.border-r { border-right: 2px solid #ffffff; }
+
+  .gap-ahead-val  { font-size: 46px; color: #ff2a2a; }
+  .last-lap-val   { font-size: 46px; color: #00d2be; }
+  .rpm-val        { font-size: 52px; color: #ffe600; }
+  .gap-behind-val { font-size: 46px; color: #00e640; }
+
+  /* ================= CORPO CENTRALE ================= */
+  .middle-row {
+    height: 272px;
+    min-height: 272px;
+    max-height: 272px;
+    display: grid;
+    grid-template-columns: 44px 175px 105px 332px 105px 195px;
+    border-bottom: 2px solid #ffffff;
+  }
+
+  .dh-col {
+    border-right: 2px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    padding: 3px;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .dh-bars {
+    flex: 1;
+    display: flex;
+    gap: 3px;
+  }
+
+  .dh-track {
+    flex: 1;
+    background: #141414;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    border: 1px solid #333;
+  }
+
+  .dh-fill-d {
+    width: 100%;
+    height: 65%;
+    background: #ffffff;
+    transition: height 0.08s linear;
+  }
+
+  .dh-fill-h {
+    width: 100%;
+    height: 40%;
+    background: #00e640;
+    transition: height 0.08s linear;
+  }
+
+  .dh-labels {
+    height: 18px;
+    display: flex;
+    gap: 3px;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+  }
+
+  .dh-labels span {
+    flex: 1;
+    border: 1px solid #ffffff;
+    line-height: 16px;
+  }
+
+  .left-stats {
+    border-right: 2px solid #ffffff;
+    display: grid;
+    grid-template-rows: 90px 90px 90px;
+    overflow: hidden;
+  }
+
+  .stat-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    border-bottom: 2px solid #ffffff;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .stat-box:last-child {
+    border-bottom: none;
+  }
+
+  .stat-lbl-tl {
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .stat-lbl-tr {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .speed-num { font-size: 62px; font-weight: 900; color: #8c2bff; line-height: 0.9; }
+  .lap-num   { font-size: 46px; font-weight: 900; color: #ffffff; line-height: 0.95; letter-spacing: -0.5px; }
+  .ers-deploy-txt { font-size: 46px; font-weight: 900; color: #00e640; line-height: 0.95; letter-spacing: 0.5px; }
+
+  .tyre-col {
+    display: grid;
+    grid-template-rows: 135px 135px;
+    overflow: hidden;
+  }
+
+  .tyre-col.left  { border-right: 2px solid #ffffff; }
+  .tyre-col.right { border-left: 2px solid #ffffff; }
+
+  .tyre-cell {
+    background: #00c8b4;
+    color: #000000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 6px;
+    border-bottom: 2px solid #ffffff;
+    transition: background-color 0.15s;
+    overflow: hidden;
+  }
+
+  .tyre-cell:last-child {
+    border-bottom: none;
+  }
+
+  .tyre-name {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .tyre-wear {
+    font-size: 30px;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .gear-center-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 8px 0;
+    background: #000000;
+    overflow: hidden;
+    transition: background-color 0.1s;
+  }
+
+  .gear-center-box.drs-available {
+    animation: blinkDrsBorder 0.28s infinite alternate;
+  }
+
+  @keyframes blinkDrsBorder {
+    from { box-shadow: inset 0 0 0 8px #00ff44; }
+    to   { box-shadow: inset 0 0 0 8px transparent; }
+  }
+
+  .gear-center-box.drs-active {
+    background: #00c838;
+    box-shadow: none;
+  }
+
+  .gear-center-box.drs-active .gear-big {
+    color: #000000;
+  }
+
+  .gear-center-box.drs-active .delta-live-box {
+    background: #000000;
+    border-color: #000000;
+  }
+
+  .gear-big {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 196px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 0.85;
+    padding-right: 26px;
+  }
+
+  .sugg-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 72px;
+    height: 82px;
+    background: #0d0d0d;
+    border: 3px solid #3a3a3a;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    transition: all 0.1s;
+  }
+
+  .sugg-badge.active {
+    border-color: #ffe600;
+    background: #1f1a00;
+    box-shadow: 0 0 12px rgba(255, 230, 0, 0.5);
+  }
+
+  .sugg-val {
+    font-size: 68px;
+    font-weight: 900;
+    color: #555555;
+    line-height: 1;
+  }
+
+  .sugg-badge.active .sugg-val {
+    color: #ffe600;
+  }
+
+  .delta-live-box {
+    padding: 3px 16px;
+    border-radius: 6px;
+    background: #0a0a0a;
+    border: 2px solid #2b2b2b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+
+  .delta-live-val {
+    font-size: 44px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+    line-height: 1;
+  }
+
+  .right-stats {
+    border-left: 2px solid #ffffff;
+    display: grid;
+    grid-template-rows: 112px 84px 74px;
+    overflow: hidden;
+  }
+
+  .sectors-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    padding: 3px 10px;
+    border-bottom: 2px solid #ffffff;
+    overflow: hidden;
+  }
+
+  .sec-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    line-height: 1.05;
+  }
+
+  .sec-lbl {
+    font-size: 17px;
+    font-weight: 900;
+    color: #aaaaaa;
+  }
+
+  .sec-val {
+    font-size: 31px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .pos-num     { font-size: 60px; font-weight: 900; color: #ffffff; line-height: 0.9; }
+  .pit-win-num { font-size: 42px; font-weight: 900; color: #00e5ff; line-height: 0.95; }
+
+  .bottom-row {
+    height: 92px;
+    min-height: 92px;
+    max-height: 92px;
+    display: grid;
+    grid-template-columns: 175px 556px 225px;
+    overflow: hidden;
+  }
+
+  .bot-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 8px 0 8px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .bot-cell.border-r { border-right: 2px solid #ffffff; }
+  .bot-cell.border-l { border-left: 2px solid #ffffff; }
+
+  .tyre-comp-txt {
+    font-size: 48px;
+    font-weight: 900;
+    color: #ff2a2a;
+    line-height: 0.9;
+  }
+
+  .tyre-age-lbl {
+    position: absolute;
+    top: 3px;
+    right: 8px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #cccccc;
+  }
+
+  .best-lap-num {
+    font-size: 37px;
+    font-weight: 900;
+    color: #d55cff;
+    line-height: 0.95;
+  }
+
+  .bot-center-stack {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .ers-bar-wrap {
+    height: 44px;
+    padding: 4px 8px;
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+    border-bottom: 2px solid #ffffff;
+  }
+
+  .ers-seg {
+    flex: 1;
+    background: #1a1026;
+    border-radius: 1px;
+  }
+
+  .ers-seg.on {
+    background: #8c2bff;
+  }
+
+  .curr-lap-box {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .curr-lap-num {
+    font-size: 40px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="dash-container">
+  <!-- POPUP A TUTTO SCHERMO PER CAMBI MODALITÀ / BANDIERE / SC / PIT -->
+  <div class="fullscreen-popup" id="fsPopup">
+    <div class="popup-title" id="popupTitle">PIT LIMITER</div>
+    <div class="popup-value" id="popupValue">ON</div>
+  </div>
+
+  <!-- ================= SCHERMATA DEDICATA SAFETY CAR / VSC ================= -->
+  <div class="sc-screen" id="scScreen">
+    <div class="flag-box left yellow">
+      <div class="flag-led"></div>
+      <div class="flag-led"></div>
+      <div class="flag-led"></div>
+    </div>
+
+    <div class="sc-main">
+      <div class="sc-header">
+        <span class="sc-header-left" id="scPos">P3</span>
+        <span class="sc-header-title" id="scScreenTitle">SAFETY CAR DEPLOYED</span>
+        <span class="sc-header-right" id="scLap">14/50</span>
+      </div>
+
+      <div class="sc-body">
+        <!-- Gomme Sinistra (Temperatura °C + Usura %) -->
+        <div class="sc-tyre-col left">
+          <div class="sc-tyre-box" id="scBoxFL">
+            <div class="sc-tyre-top">
+              <span class="sc-tyre-lbl">FL</span>
+              <span class="sc-tyre-wear" id="scWearFL">18%</span>
+            </div>
+            <div class="sc-tyre-temp" id="scTempFL">92°</div>
+          </div>
+          <div class="sc-tyre-box" id="scBoxRL">
+            <div class="sc-tyre-top">
+              <span class="sc-tyre-lbl">RL</span>
+              <span class="sc-tyre-wear" id="scWearRL">15%</span>
+            </div>
+            <div class="sc-tyre-temp" id="scTempRL">95°</div>
+          </div>
+        </div>
+
+        <!-- Delta FIA Gigante + Barra Limite -->
+        <div class="sc-delta-center">
+          <span class="sc-delta-lbl">FIA TARGET DELTA</span>
+          <div class="sc-delta-big" id="scBigDelta">+0.42</div>
+          <div class="sc-bar-wrap">
+            <div class="sc-bar-zero"></div>
+            <div class="sc-bar-fill" id="scDeltaBar"></div>
+          </div>
+        </div>
+
+        <!-- Gomme Destra (Temperatura °C + Usura %) -->
+        <div class="sc-tyre-col right">
+          <div class="sc-tyre-box" id="scBoxFR">
+            <div class="sc-tyre-top">
+              <span class="sc-tyre-lbl">FR</span>
+              <span class="sc-tyre-wear" id="scWearFR">21%</span>
+            </div>
+            <div class="sc-tyre-temp" id="scTempFR">94°</div>
+          </div>
+          <div class="sc-tyre-box" id="scBoxRR">
+            <div class="sc-tyre-top">
+              <span class="sc-tyre-lbl">RR</span>
+              <span class="sc-tyre-wear" id="scWearRR">16%</span>
+            </div>
+            <div class="sc-tyre-temp" id="scTempRR">96°</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra inferiore essenziale SC/VSC -->
+      <div class="sc-footer">
+        <div class="sc-foot-cell">
+          <span class="stat-lbl-tl">GEAR</span>
+          <span class="sc-foot-val" id="scGear" style="color:#ffffff;">4</span>
+        </div>
+        <div class="sc-foot-cell">
+          <span class="stat-lbl-tl">KMH</span>
+          <span class="sc-foot-val" id="scSpeed" style="color:#8c2bff;">145</span>
+        </div>
+        <div class="sc-foot-cell">
+          <span class="stat-lbl-tl">ERS</span>
+          <span class="sc-foot-val" id="scErs" style="color:#ffe600;">88%</span>
+        </div>
+        <div class="sc-foot-cell">
+          <span class="stat-lbl-tl">TYRE</span>
+          <span class="sc-foot-val" id="scTyre" style="color:#ff2a2a;">SOFT</span>
+        </div>
+        <div class="sc-foot-cell" id="scPitCell">
+          <span class="stat-lbl-tl" id="scPitLbl">PIT IN</span>
+          <span class="sc-foot-val" id="scPitVal" style="color:#00e5ff;">-4L</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flag-box right yellow">
+      <div class="flag-led"></div>
+      <div class="flag-led"></div>
+      <div class="flag-led"></div>
+    </div>
+  </div>
+
+  <!-- ================= SCHERMATA GARA NORMALE ================= -->
+  <div class="normal-screen" id="normalScreen">
+    <div class="top-row">
+      <div class="flag-box left" id="flagLeft">
+        <div class="flag-led"></div>
+        <div class="flag-led"></div>
+        <div class="flag-led"></div>
+      </div>
+
+      <div class="top-center">
+        <div class="brand-banner">
+          <span>Mercedes AMG-F1 EQ Performance</span>
+          <span class="demo-badge" id="demoBadge">DEMO</span>
+        </div>
+        <div class="top-telemetry">
+          <div class="top-cell border-r gap-ahead-val" id="gapAhead">+1.4</div>
+          <div class="top-cell border-r last-lap-val" id="lastLap">01:26.564</div>
+          <div class="top-cell border-r rpm-val" id="rpmVal">0</div>
+          <div class="top-cell gap-behind-val" id="gapBehind">-0.9</div>
+        </div>
+      </div>
+
+      <div class="flag-box right" id="flagRight">
+        <div class="flag-led"></div>
+        <div class="flag-led"></div>
+        <div class="flag-led"></div>
+      </div>
+    </div>
+
+    <div class="middle-row">
+      <div class="dh-col">
+        <div class="dh-bars">
+          <div class="dh-track"><div class="dh-fill-d" id="deployBar"></div></div>
+          <div class="dh-track"><div class="dh-fill-h" id="harvestBar"></div></div>
+        </div>
+        <div class="dh-labels">
+          <span>D</span>
+          <span>H</span>
+        </div>
+      </div>
+
+      <div class="left-stats">
+        <div class="stat-box">
+          <span class="stat-lbl-tl">KMH</span>
+          <span class="speed-num" id="speedVal">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-lbl-tl">LAP</span>
+          <span class="lap-num" id="lapNum">14/50</span>
+        </div>
+        <div class="stat-box" id="ersDeployBox">
+          <span class="stat-lbl-tl">ERS</span>
+          <span class="ers-deploy-txt" id="ersDeployText">MED</span>
+        </div>
+      </div>
+
+      <div class="tyre-col left">
+        <div class="tyre-cell" id="boxFL">
+          <span class="tyre-name">FL</span>
+          <span class="tyre-wear" id="wearFL">18%</span>
+        </div>
+        <div class="tyre-cell" id="boxRL">
+          <span class="tyre-name">RL</span>
+          <span class="tyre-wear" id="wearRL">15%</span>
+        </div>
+      </div>
+
+      <div class="gear-center-box" id="gearCenterBox">
+        <div class="sugg-badge" id="suggBadge">
+          <span class="sugg-val" id="suggVal">-</span>
+        </div>
+        <div class="gear-big" id="gearVal">N</div>
+        <div class="delta-live-box" id="deltaLiveBox">
+          <span class="delta-live-val" id="deltaVal">-0.24</span>
+        </div>
+      </div>
+
+      <div class="tyre-col right">
+        <div class="tyre-cell" id="boxFR">
+          <span class="tyre-name">FR</span>
+          <span class="tyre-wear" id="wearFR">21%</span>
+        </div>
+        <div class="tyre-cell" id="boxRR">
+          <span class="tyre-name">RR</span>
+          <span class="tyre-wear" id="wearRR">16%</span>
+        </div>
+      </div>
+
+      <div class="right-stats">
+        <div class="sectors-box">
+          <div class="sec-row">
+            <span class="sec-lbl">S1</span>
+            <span class="sec-val" id="sec1Val">27.412</span>
+          </div>
+          <div class="sec-row">
+            <span class="sec-lbl">S2</span>
+            <span class="sec-val" id="sec2Val">31.805</span>
+          </div>
+          <div class="sec-row">
+            <span class="sec-lbl">S3</span>
+            <span class="sec-val" id="sec3Val">26.695</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-lbl-tr">POS</span>
+          <span class="pos-num" id="posVal">3</span>
+        </div>
+        <div class="stat-box" id="pitWinBox">
+          <span class="stat-lbl-tr">PIT IN</span>
+          <span class="pit-win-num" id="pitWinVal">-4L</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <div class="bot-cell border-r">
+        <span class="stat-lbl-tl">TYRE</span>
+        <span class="tyre-age-lbl" id="tyreAge">12L</span>
+        <span class="tyre-comp-txt" id="tyreComp">SOFT</span>
+      </div>
+
+      <div class="bot-center-stack">
+        <div class="ers-bar-wrap" id="ersBar"></div>
+        <div class="curr-lap-box">
+          <span class="stat-lbl-tl" style="top:4px; color:#cccccc;">LAP TIME</span>
+          <span class="curr-lap-num" id="currLap">01:26.540</span>
+        </div>
+      </div>
+
+      <div class="bot-cell border-l">
+        <span class="stat-lbl-tl">BEST LAP</span>
+        <span class="best-lap-num" id="bestLap">01:25.912</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ersBar = document.getElementById('ersBar');
+  const ersSegs = [];
+  for (let i = 0; i < 10; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'ers-seg';
+    ersBar.appendChild(seg);
+    ersSegs.push(seg);
+  }
+
+  // ================= GESTIONE POPUP A TUTTO SCHERMO =================
+  let popupTimer = null;
+  function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shouldBlink = false, durationMs = 1000) {
+    const popup = document.getElementById('fsPopup');
+    const titleEl = document.getElementById('popupTitle');
+    const valEl = document.getElementById('popupValue');
+
+    titleEl.textContent = title;
+    valEl.textContent = value;
+
+    if (value.length >= 10) valEl.style.fontSize = '92px';
+    else if (value.length >= 7) valEl.style.fontSize = '106px';
+    else valEl.style.fontSize = '126px';
+
+    popup.style.backgroundColor = bgColor;
+    popup.style.color = textColor;
+    popup.style.borderColor = borderColor || textColor;
+
+    popup.classList.remove('blink');
+    if (shouldBlink) popup.classList.add('blink');
+    popup.classList.add('visible');
+
+    if (popupTimer) clearTimeout(popupTimer);
+    popupTimer = setTimeout(() => {
+      popup.classList.remove('visible', 'blink');
+    }, durationMs);
+  }
+
+  function formatGear(g) {
+    if (g === -1) return 'R';
+    if (g === 0) return 'N';
+    return String(g);
+  }
+
+  function updateSector(num, timeStr, colorCode) {
+    const el = document.getElementById('sec' + num + 'Val');
+    if (timeStr !== undefined) el.textContent = timeStr;
+    if (colorCode === 3) el.style.color = '#d55cff';
+    else if (colorCode === 2) el.style.color = '#00e640';
+    else if (colorCode === 1) el.style.color = '#ffe600';
+    else el.style.color = '#ffffff';
+  }
+
+  // Aggiorna la finestra pit sia nella schermata normale sia nella schermata SC/VSC
+  function updatePitWindow(currLap, idealLap, latestLap, stopsDone) {
+    const targets = [
+      { val: document.getElementById('pitWinVal'), box: document.getElementById('pitWinBox'), lbl: document.getElementById('pitWinBox').querySelector('.stat-lbl-tr') },
+      { val: document.getElementById('scPitVal'),  box: document.getElementById('scPitCell'), lbl: document.getElementById('scPitLbl') }
+    ];
+
+    targets.forEach(t => {
+      t.box.style.backgroundColor = '#000000';
+      t.lbl.style.color = '#ffffff';
+
+      if (!idealLap || idealLap <= 0) {
+        t.val.textContent = stopsDone > 0 ? stopsDone + ' STOP' : '--';
+        t.val.style.color = '#888888';
+      } else if (stopsDone > 0 && currLap > latestLap) {
+        t.val.textContent = 'DONE';
+        t.val.style.color = '#888888';
+      } else if (currLap < idealLap) {
+        t.val.textContent = '-' + (idealLap - currLap) + 'L';
+        t.val.style.color = '#00e5ff';
+      } else if (currLap >= idealLap && currLap <= latestLap) {
+        t.val.textContent = 'BOX';
+        t.val.style.color = '#000000';
+        t.lbl.style.color = '#000000';
+        t.box.style.backgroundColor = '#00e640';
+      } else {
+        const overdue = currLap - latestLap;
+        t.val.textContent = '+' + overdue + 'L';
+        if (overdue >= 3) {
+          t.val.style.color = '#ffffff';
+          t.box.style.backgroundColor = '#b51224';
+        } else {
+          t.val.style.color = '#000000';
+          t.lbl.style.color = '#000000';
+          t.box.style.backgroundColor = '#ffe600';
+        }
+      }
+    });
+  }
+
+  // Modalità ERS: HOTLAP ora usa azzurro/ciano elettrico (#00e5ff) invece del giallo
+  function updateErsDeployMode(mode) {
+    const txt = document.getElementById('ersDeployText');
+    const box = document.getElementById('ersDeployBox');
+    box.style.backgroundColor = '#000000';
+    txt.style.fontSize = '46px';
+
+    if (mode === 0) { txt.textContent = 'NONE'; txt.style.color = '#888888'; }
+    else if (mode === 1) { txt.textContent = 'MED'; txt.style.color = '#00e640'; }
+    else if (mode === 2) { txt.textContent = 'HOTLAP'; txt.style.color = '#00e5ff'; txt.style.fontSize = '34px'; }
+    else if (mode === 3) { txt.textContent = 'OVTK'; txt.style.color = '#ffffff'; box.style.backgroundColor = '#b51224'; }
+  }
+
+  function updateTyreCompound(code, ageLaps) {
+    const compEl = document.getElementById('tyreComp');
+    const scCompEl = document.getElementById('scTyre');
+    if (ageLaps !== undefined) {
+      document.getElementById('tyreAge').textContent = ageLaps + 'L';
+    }
+
+    let label = 'SOFT', color = '#ff2a2a';
+    if (code === 17) { label = 'MED'; color = '#ffe600'; }
+    else if (code === 18) { label = 'HARD'; color = '#ffffff'; }
+    else if (code === 7) { label = 'INTER'; color = '#00e640'; }
+    else if (code === 8) { label = 'WET'; color = '#0099ff'; }
+
+    compEl.textContent = label;
+    compEl.style.color = color;
+    scCompEl.textContent = label;
+    scCompEl.style.color = color;
+  }
+
+  function updateTyre(id, wear, temp) {
+    let bg = '#00c8b4';
+    if (temp >= 85 && temp <= 102) bg = '#00e640';
+    else if (temp > 102 && temp <= 112) bg = '#ffe600';
+    else if (temp > 112) bg = '#ff2a2a';
+
+    const wearStr = Math.round(wear) + '%';
+    const tempStr = Math.round(temp) + '°';
+
+    const box = document.getElementById('box' + id);
+    box.style.backgroundColor = bg;
+    document.getElementById('wear' + id).textContent = wearStr;
+
+    const scBox = document.getElementById('scBox' + id);
+    scBox.style.backgroundColor = bg;
+    document.getElementById('scWear' + id).textContent = wearStr;
+    document.getElementById('scTemp' + id).textContent = tempStr;
+  }
+
+  function setFlags(flagCode) {
+    const left = document.getElementById('flagLeft');
+    const right = document.getElementById('flagRight');
+    left.className = 'flag-box left';
+    right.className = 'flag-box right';
+
+    if (flagCode === 1) { left.classList.add('green'); right.classList.add('green'); }
+    else if (flagCode === 2) { left.classList.add('blue'); right.classList.add('blue'); }
+    else if (flagCode === 3) { left.classList.add('yellow'); right.classList.add('yellow'); }
+    else if (flagCode === 4) { left.classList.add('red'); right.classList.add('red'); }
+  }
+
+  let currentScStatus = 0;
+  function switchSafetyCarLayout(scStatus) {
+    currentScStatus = scStatus || 0;
+    const scScreen = document.getElementById('scScreen');
+    const titleEl = document.getElementById('scScreenTitle');
+
+    if (currentScStatus > 0) {
+      if (currentScStatus === 1) titleEl.textContent = 'SAFETY CAR DEPLOYED';
+      else if (currentScStatus === 2) titleEl.textContent = 'VIRTUAL SAFETY CAR';
+      else if (currentScStatus === 3) titleEl.textContent = 'FORMATION LAP';
+      scScreen.classList.add('active');
+    } else {
+      scScreen.classList.remove('active');
+    }
+  }
+
+  let lastErsMode = null;
+  let lastBbal = null;
+  let lastDiff = null;
+  let lastFlag = 0;
+  let lastPit = 0;
+  let lastSc = 0;
+
+  // FUNZIONE PRINCIPALE CHIAMATA DALL'APP ANDROID (APK)
+  let liveMode = false;
+  window.updateTelemetry = function(d) {
+    if (!liveMode) {
+      liveMode = true;
+      document.getElementById('demoBadge').style.display = 'none';
+    }
+
+    if (d.gear !== undefined) {
+      const gStr = formatGear(d.gear);
+      document.getElementById('gearVal').textContent = gStr;
+      document.getElementById('scGear').textContent = gStr;
+    }
+
+    if (d.suggGear !== undefined) {
+      const badge = document.getElementById('suggBadge');
+      const val = document.getElementById('suggVal');
+      if (d.suggGear > 0 && d.suggGear !== d.gear) {
+        val.textContent = d.suggGear;
+        badge.classList.add('active');
+      } else {
+        val.textContent = '-';
+        badge.classList.remove('active');
+      }
+    }
+
+    if (d.speed !== undefined) {
+      const spd = Math.round(d.speed);
+      document.getElementById('speedVal').textContent = spd;
+      document.getElementById('scSpeed').textContent = spd;
+    }
+
+    if (d.rpm !== undefined) document.getElementById('rpmVal').textContent = Math.round(d.rpm);
+
+    if (d.lap !== undefined) {
+      const lapEl = document.getElementById('lapNum');
+      const scLapEl = document.getElementById('scLap');
+      if (d.totalLaps && d.totalLaps > 0) {
+        const txt = d.lap + '/' + d.totalLaps;
+        lapEl.textContent = txt;
+        lapEl.style.fontSize = '46px';
+        scLapEl.textContent = txt;
+      } else {
+        lapEl.textContent = d.lap;
+        lapEl.style.fontSize = '60px';
+        scLapEl.textContent = 'LAP ' + d.lap;
+      }
+    }
+
+    if (d.pos !== undefined) {
+      document.getElementById('posVal').textContent = d.pos;
+      document.getElementById('scPos').textContent = 'P' + d.pos;
+    }
+
+    if (d.pitWin !== undefined) {
+      updatePitWindow(d.lap || 1, d.pitWin.ideal, d.pitWin.latest, d.pitWin.stops || 0);
+    }
+
+    if (d.sectors) {
+      updateSector(1, d.sectors.s1, d.sectors.s1Color);
+      updateSector(2, d.sectors.s2, d.sectors.s2Color);
+      updateSector(3, d.sectors.s3, d.sectors.s3Color);
+    }
+
+    if (d.tyreComp !== undefined) {
+      updateTyreCompound(d.tyreComp, d.tyreAge);
+    }
+
+    if (d.bestLap !== undefined) {
+      document.getElementById('bestLap').textContent = d.bestLap;
+    }
+
+    if (d.bbal !== undefined) {
+      const bbalFixed = Number(d.bbal).toFixed(1);
+      if (lastBbal !== null && lastBbal !== bbalFixed) {
+        showFullscreenAlert('BRAKE BALANCE', bbalFixed + '%', '#141100', '#ffe600', '#ffe600', false, 1000);
+      }
+      lastBbal = bbalFixed;
+    }
+
+    if (d.diff !== undefined) {
+      if (lastDiff !== null && lastDiff !== d.diff) {
+        showFullscreenAlert('DIFFERENTIAL', d.diff + '%', '#00161a', '#00e5ff', '#00e5ff', false, 1000);
+      }
+      lastDiff = d.diff;
+    }
+
+    // Popup ERS DEPLOY: HOTLAP in azzurro/ciano elettrico (#00e5ff)
+    if (d.ersMode !== undefined) {
+      updateErsDeployMode(d.ersMode);
+      if (lastErsMode !== null && lastErsMode !== d.ersMode && d.ersMode !== 3) {
+        if (d.ersMode === 0) showFullscreenAlert('ERS DEPLOY', 'NONE', '#111111', '#cccccc', '#888888', false, 1000);
+        else if (d.ersMode === 1) showFullscreenAlert('ERS DEPLOY', 'MED', '#001f09', '#00ff44', '#00ff44', false, 1000);
+        else if (d.ersMode === 2) showFullscreenAlert('ERS DEPLOY', 'HOTLAP', '#001a24', '#00e5ff', '#00e5ff', false, 1000);
+      }
+      lastErsMode = d.ersMode;
+    }
+
+    // PIT LIMITER: 1.0s (1000ms)
+    if (d.pit !== undefined) {
+      if (lastPit !== d.pit) {
+        if (d.pit === 1) showFullscreenAlert('PIT LIMITER', 'ON', '#002b66', '#ffffff', '#0099ff', true, 1000);
+        else if (lastPit === 1 && d.pit === 0) showFullscreenAlert('PIT LIMITER', 'OFF', '#002b11', '#00ff44', '#00ff44', false, 1000);
+      }
+      lastPit = d.pit;
+    }
+
+    // Safety Car / Virtual Safety Car: durata 1.5s (1500ms)
+    if (d.sc !== undefined) {
+      switchSafetyCarLayout(d.sc);
+      if (d.sc !== lastSc) {
+        if (d.sc === 1) showFullscreenAlert('TRACK STATUS', 'SAFETY CAR', '#ffe600', '#000000', '#000000', true, 1500);
+        else if (d.sc === 2) showFullscreenAlert('TRACK STATUS', 'VIRTUAL SC', '#ffe600', '#000000', '#000000', true, 1500);
+        else if (d.sc === 3) showFullscreenAlert('RACE START', 'FORMATION', '#ffe600', '#000000', '#000000', false, 1500);
+        else if (lastSc > 0 && d.sc === 0) showFullscreenAlert('TRACK CLEAR', 'GREEN FLAG', '#00c840', '#000000', '#000000', false, 1500);
+      }
+      lastSc = d.sc;
+    }
+
+    if (d.drs !== undefined) {
+      const gearBox = document.getElementById('gearCenterBox');
+      gearBox.classList.remove('drs-available', 'drs-active');
+      if (currentScStatus === 0) {
+        if (d.drs === 2) gearBox.classList.add('drs-active');
+        else if (d.drs === 1) gearBox.classList.add('drs-available');
+      }
+    }
+
+    if (d.ersPct !== undefined) {
+      const pct = Math.round(d.ersPct);
+      document.getElementById('scErs').textContent = pct + '%';
+      const activeSegs = Math.round((pct / 100) * 10);
+      ersSegs.forEach((s, idx) => s.classList.toggle('on', idx < activeSegs));
+    }
+
+    if (d.deployPct !== undefined) document.getElementById('deployBar').style.height = Math.min(100, Math.max(0, d.deployPct)) + '%';
+    if (d.harvestPct !== undefined) document.getElementById('harvestBar').style.height = Math.min(100, Math.max(0, d.harvestPct)) + '%';
+
+    // Delta Gara Normale
+    if (d.delta !== undefined) {
+      const deltaEl = document.getElementById('deltaVal');
+      deltaEl.textContent = (d.delta > 0 ? '+' : '') + Number(d.delta).toFixed(2);
+      deltaEl.style.color = d.delta < 0 ? '#00e640' : (d.delta > 0 ? '#ff2a2a' : '#ffffff');
+    }
+
+    // Delta SC / VSC Gigante + Barra grafica nella schermata dedicata
+    const scVal = d.scDelta !== undefined ? Number(d.scDelta) : 0;
+    const scBigEl = document.getElementById('scBigDelta');
+    const scBarEl = document.getElementById('scDeltaBar');
+    scBigEl.textContent = (scVal > 0 ? '+' : '') + scVal.toFixed(2);
+
+    const clamped = Math.max(-1.5, Math.min(1.5, scVal));
+    const pctWidth = (Math.abs(clamped) / 1.5) * 50;
+    if (scVal >= 0) {
+      scBigEl.style.color = '#00e640';
+      scBarEl.style.backgroundColor = '#00e640';
+      scBarEl.style.left = '50%';
+      scBarEl.style.width = pctWidth + '%';
+    } else {
+      scBigEl.style.color = '#ff2a2a';
+      scBarEl.style.backgroundColor = '#ff2a2a';
+      scBarEl.style.left = (50 - pctWidth) + '%';
+      scBarEl.style.width = pctWidth + '%';
+    }
+
+    if (d.gapAhead !== undefined) {
+      document.getElementById('gapAhead').textContent = '+' + Math.max(0, Number(d.gapAhead)).toFixed(1);
+    }
+    if (d.gapBehind !== undefined) {
+      document.getElementById('gapBehind').textContent = '-' + Math.max(0, Number(d.gapBehind)).toFixed(1);
+    }
+
+    if (d.lastLap !== undefined) document.getElementById('lastLap').textContent = d.lastLap;
+    if (d.currLap !== undefined) document.getElementById('currLap').textContent = d.currLap;
+
+    if (d.tyres) {
+      updateTyre('FL', d.tyres.flWear, d.tyres.flTemp);
+      updateTyre('FR', d.tyres.frWear, d.tyres.frTemp);
+      updateTyre('RL', d.tyres.rlWear, d.tyres.rlTemp);
+      updateTyre('RR', d.tyres.rrWear, d.tyres.rrTemp);
+    }
+
+    if (d.flag !== undefined) {
+      setFlags(d.flag);
+      if (d.flag !== lastFlag && d.flag > 0 && currentScStatus === 0) {
+        if (d.flag === 3) showFullscreenAlert('TRACK STATUS', 'YELLOW FLAG', '#ffe600', '#000000', '#000000', true, 1000);
+        else if (d.flag === 4) showFullscreenAlert('SESSION SUSPENDED', 'RED FLAG', '#ff1e1e', '#ffffff', '#ffffff', true, 1000);
+        else if (d.flag === 2) showFullscreenAlert('TRACK STATUS', 'BLUE FLAG', '#0077ff', '#ffffff', '#ffffff', true, 1000);
+        else if (d.flag === 1) showFullscreenAlert('TRACK CLEAR', 'GREEN FLAG', '#00c840', '#000000', '#000000', false, 1000);
+      }
+      lastFlag = d.flag;
+    }
+  };
+
+  // SIMULAZIONE DEMO COMPLETA
+  let rpm = 8800, gear = 4, speed = 175, ers = 88, lapMs = 52300, tick = 0;
+  setInterval(() => {
+    if (liveMode) return;
+    tick++;
+    rpm += 185;
+    speed += 2;
+    lapMs += 50;
+
+    if (rpm > 12150) {
+      if (gear < 8) { gear++; rpm = 9500; }
+      else { gear = 3; rpm = 8400; speed = 135; }
+    }
+
+    const drsState = speed >= 255 ? 2 : (speed >= 210 ? 1 : 0);
+    const modeStep = Math.floor(tick / 80) % 4;
+    const demoBbal = (Math.floor(tick / 240) % 2 === 0) ? 56.5 : 57.0;
+
+    const compList = [16, 17, 18, 7, 8];
+    const demoComp = compList[Math.floor(tick / 120) % compList.length];
+
+    const pitLaps = [14, 18, 21, 23];
+    const demoLap = pitLaps[Math.floor(tick / 90) % pitLaps.length];
+
+    const cycle = tick % 500;
+    const demoPit = (cycle >= 400 && cycle < 450) ? 1 : 0;
+
+    let demoSc = 0;
+    if (cycle >= 150 && cycle < 240) demoSc = 2;
+    else if (cycle >= 270 && cycle < 360) demoSc = 1;
+
+    let demoSugg = 0;
+    if (gear >= 7) demoSugg = 3;
+    else if (rpm >= 11400) demoSugg = gear + 1;
+
+    if (modeStep >= 2 && ers > 15) ers -= 0.18;
+    else if (modeStep <= 1 && ers < 98) ers += 0.15;
+
+    const min = Math.floor(lapMs / 60000).toString().padStart(2, '0');
+    const sec = Math.floor((lapMs % 60000) / 1000).toString().padStart(2, '0');
+    const ms = (lapMs % 1000).toString().padStart(3, '0');
+
+    window.updateTelemetry({
+      gear: gear,
+      suggGear: demoSugg,
+      speed: demoPit === 1 ? 80 : (demoSc > 0 ? Math.min(speed, 185) : speed),
+      rpm: rpm,
+      lap: demoLap,
+      totalLaps: 50,
+      bbal: demoBbal,
+      pos: 3,
+      pitWin: { ideal: 18, latest: 20, stops: 0 },
+      sectors: {
+        s1: '27.412', s1Color: 3,
+        s2: '31.805', s2Color: 2,
+        s3: '26.695', s3Color: 1
+      },
+      tyreComp: demoComp,
+      tyreAge: 12,
+      bestLap: '01:25.912',
+      ersMode: modeStep,
+      drs: (demoPit === 1 || demoSc > 0) ? 0 : drsState,
+      ersPct: ers,
+      deployPct: modeStep === 3 ? 95 : (modeStep === 2 ? 70 : (modeStep === 1 ? 40 : 10)),
+      harvestPct: modeStep === 0 ? 90 : (modeStep === 1 ? 60 : 20),
+      delta: -0.24 + Math.sin(tick * 0.03) * 0.35,
+      scDelta: 0.35 + Math.sin(tick * 0.07) * 0.65,
+      gapAhead: 1.4 + Math.sin(tick * 0.02) * 0.2,
+      gapBehind: 0.9 + Math.cos(tick * 0.02) * 0.2,
+      lastLap: '01:26.564',
+      currLap: `${min}:${sec}.${ms}`,
+      tyres: {
+        flWear: 18, flTemp: 82 + Math.sin(tick * 0.04) * 14,
+        frWear: 21, frTemp: 96 + Math.sin(tick * 0.03) * 12,
+        rlWear: 15, rlTemp: 104 + Math.cos(tick * 0.04) * 8,
+        rrWear: 16, rrTemp: 110 + Math.sin(tick * 0.05) * 8
+      },
+      flag: 0,
+      sc: demoSc,
+      pit: demoPit
+    });
+    liveMode = false;
+    document.getElementById('demoBadge').style.display = 'inline';
+  }, 50);
+</script>
+
+</body>
+</html>
