@@ -42,10 +42,15 @@ class MainActivity : AppCompatActivity() {
             settings.loadWithOverviewMode = true
             settings.cacheMode = WebSettings.LOAD_NO_CACHE
             webViewClient = object : WebViewClient() {
-  override fun onPageFinished(view: WebView?, url: String?) {
-    val ip = readWifiIp()
-    view?.evaluateJavascript("if(window.setNetDiag) window.setNetDiag('$ip', 20777);", null)
+  override fun onPageFinished(v: WebView?, u: String?) {
+    v?.evaluateJavascript("window.setNetDiag?.('${readWifiIp()}', 20777);", null)
+    if (udpParser == null) {
+        udpParser = F1UdpParser(20777) { d ->
+            runOnUiThread { v?.evaluateJavascript("window.updateTelemetry?.($d);", null) }
+        }.apply { start() }
+    }
 }
+
 
 }
 
