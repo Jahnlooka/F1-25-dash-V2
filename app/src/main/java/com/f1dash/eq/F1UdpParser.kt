@@ -27,6 +27,7 @@ class F1UdpParser(
     private var hasBestTrace = false
     private var lastLapNumber = -1
     private var lastTrackId = -1
+private var pktCount: Long = 0
 
     private var pbS1Ms: Long = Long.MAX_VALUE
     private var pbS2Ms: Long = Long.MAX_VALUE
@@ -42,6 +43,8 @@ class F1UdpParser(
                  broadcast = true
                 bind(InetSocketAddress("0.0.0.0", port))
             }
+            onTelemetryReady("{\"udpStatus\":\"IN ASCOLTO\"}")
+
             val buffer = ByteArray(2048)
 
             while (running) {
@@ -52,6 +55,9 @@ class F1UdpParser(
                 val bb = ByteBuffer.wrap(packet.data, 0, packet.length).order(ByteOrder.LITTLE_ENDIAN)
 
                 val packetFormat = bb.short.toInt() and 0xFFFF
+                pktCount++
+
+
                 if (packetFormat < 2023) continue
                 bb.get()
                 bb.get()
@@ -80,11 +86,16 @@ class F1UdpParser(
                 val now = System.currentTimeMillis()
                 if (now - lastFrameSent >= 33 && state.length() > 0) {
                     lastFrameSent = now
+                    state.put("pktCount", pktCount)
+state.put("lastPktId", packetId)
+
                     onTelemetryReady(state.toString())
                 }
             }
         } catch (e: Exception) {
             e.printStackTrace()
+            onTelemetryReady("{\"udpStatus\":\"ERRORE: ${e.message}\"}")
+
         }
     }
 
