@@ -42,10 +42,11 @@ class MainActivity : AppCompatActivity() {
             settings.loadWithOverviewMode = true
             settings.cacheMode = WebSettings.LOAD_NO_CACHE
             webViewClient = object : WebViewClient() {
-    override fun onPageFinished(view: WebView?, url: String?) {
-        val ip = readWifiIp()
-        view?.evaluateJavascript("if(window.setNetDiag) window.setNetDiag('$ip', 20777);", null)
-    }
+  override fun onPageFinished(view: WebView?, url: String?) {
+    val ip = readWifiIp()
+    view?.evaluateJavascript("if(window.setNetDiag) window.setNetDiag('$ip', 20777);", null)
+}
+
 }
 
             webChromeClient = WebChromeClient()
@@ -55,14 +56,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
 
-        udpParser = F1UdpParser(20777) { jsonPayload ->
-            runOnUiThread {
-                webView.evaluateJavascript(
-                    "if(typeof window.updateTelemetry === 'function'){ window.updateTelemetry($jsonPayload); }",
-                    null
-                )
-            }
-        }.also { it.start() }
+        
     }
 
     private fun hideSystemUI() {
