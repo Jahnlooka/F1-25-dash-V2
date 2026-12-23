@@ -429,7 +429,13 @@
   <!-- ================= MENU INIZIALE STANDY ================= -->
 <div class="standy-screen" id="standyScreen" style="padding: 0; background: #000000;">
     <img src="standby.jpg" alt="Standby" style="width: 100%; height: 100%; object-fit: cover;">
-    <button class="btn-demo-start" onclick="startDemoMode()">DEMO</button>
+       <div id="netDiagBox" style="position:absolute; bottom:12px; left:18px; background:#000000; border:1px solid #333333; border-radius:6px; padding:6px 12px; font-size:13px; line-height:1.35; letter-spacing:0.8px;">
+    <div>IP: <span id="diagIp" style="color:#00d2be; font-weight:900;">Ricerca...</span></div>
+    <div>UDP: <span id="diagStatus" style="color:#ffe600; font-weight:900;">AVVIO...</span></div>
+    <div>PKT: <span id="diagPkt" style="color:#ffffff; font-weight:900;">0</span></div>
+  </div>
+
+
   </div>
 
   <div class="fullscreen-popup" id="fsPopup">
@@ -537,8 +543,7 @@
       <div class="top-center">
         <div class="brand-banner">
           <span>Mercedes AMG-F1 EQ Performance</span>
-          <span class="demo-badge" id="demoBadge" onclick="stopDemoMode()">DEMO &#10005;</span>
-        </div>
+                 </div>
         <div class="top-telemetry">
           <div class="top-cell border-r gap-ahead-val" id="gapAhead">+1.4</div>
           <div class="top-cell border-r last-lap-val" id="lastLap">01:26.564</div>
@@ -1041,97 +1046,33 @@
     }
   }
 
-  window.updateTelemetry = function(d) {
-    if (!liveMode) {
-      liveMode = true;
-      demoActive = false;
-      document.getElementById('demoBadge').style.display = 'none';
-      hideStandyMenu();
-    }
-    renderTelemetryData(d);
+   window.setNetDiag = function(ip, port) {
+    const el = document.getElementById('diagIp');
+    if (el) el.textContent = ip + ' : ' + port;
   };
-  let rpm = 8800, gear = 4, speed = 175, ers = 88, lapMs = 52300, tick = 0;
-  const compList = new Array(16, 17, 18, 7, 8);
-  const pitLaps = new Array(14, 18, 21, 23);
 
-  setInterval(() => {
-    if (liveMode || !demoActive) return;
-    tick++;
-    rpm += 185;
-    speed += 2;
-    lapMs += 50;
-
-    if (rpm > 12150) {
-      if (gear < 8) { gear++; rpm = 9500; }
-      else { gear = 3; rpm = 8400; speed = 135; }
+  window.updateTelemetry = function(d) {
+    if (d.udpStatus !== undefined) {
+      const st = document.getElementById('diagStatus');
+      if (st) {
+        st.textContent = d.udpStatus;
+        st.style.color = d.udpStatus.startsWith('ERRORE') ? '#ff2a2a' : '#00e640';
+      }
     }
-
-    const drsState = speed >= 255 ? 2 : (speed >= 210 ? 1 : 0);
-    const modeStep = Math.floor(tick / 80) % 4;
-    const demoBbal = (Math.floor(tick / 240) % 2 === 0) ? 56.5 : 57.0;
-
-    const demoComp = compList.at(Math.floor(tick / 120) % compList.length);
-    const demoLap = pitLaps.at(Math.floor(tick / 90) % pitLaps.length);
-
-    const cycle = tick % 500;
-    const demoPit = (cycle >= 400 && cycle < 450) ? 1 : 0;
-
-    let demoSc = 0;
-    if (cycle >= 150 && cycle < 240) demoSc = 2;
-    else if (cycle >= 270 && cycle < 360) demoSc = 1;
-
-    let demoSugg = 0;
-    if (gear >= 7) demoSugg = 3;
-    else if (rpm >= 11400) demoSugg = gear + 1;
-
-    if (modeStep >= 2 && ers > 15) ers -= 0.18;
-    else if (modeStep <= 1 && ers < 98) ers += 0.15;
-
-    const min = Math.floor(lapMs / 60000).toString().padStart(2, '0');
-    const sec = Math.floor((lapMs % 60000) / 1000).toString().padStart(2, '0');
-    const ms = (lapMs % 1000).toString().padStart(3, '0');
-
-    renderTelemetryData({
-      gear: gear,
-      suggGear: demoSugg,
-      speed: demoPit === 1 ? 80 : (demoSc > 0 ? Math.min(speed, 185) : speed),
-      rpm: rpm,
-      lap: demoLap,
-      totalLaps: 50,
-      bbal: demoBbal,
-      pos: 3,
-      pitWin: { ideal: 18, latest: 20, stops: 0 },
-      sectors: {
-        s1: '27.412', s1Color: 3,
-        s2: '31.805', s2Color: 2,
-        s3: '26.695', s3Color: 1
-      },
-      tyreComp: demoComp,
-      tyreAge: 12,
-      bestLap: '01:25.912',
-      ersMode: modeStep,
-      drs: (demoPit === 1 || demoSc > 0) ? 0 : drsState,
-      ersPct: ers,
-      deployPct: modeStep === 3 ? 95 : (modeStep === 2 ? 70 : (modeStep === 1 ? 40 : 10)),
-      harvestPct: modeStep === 0 ? 90 : (modeStep === 1 ? 60 : 20),
-      delta: -0.24 + Math.sin(tick * 0.03) * 0.35,
-      scDelta: 0.35 + Math.sin(tick * 0.07) * 0.65,
-      gapAhead: 1.4 + Math.sin(tick * 0.02) * 0.2,
-      gapBehind: 0.9 + Math.cos(tick * 0.02) * 0.2,
-      lastLap: '01:26.564',
-      currLap: `${min}:${sec}.${ms}`,
-      tyres: {
-        flWear: 18, flTemp: 82 + Math.sin(tick * 0.04) * 14,
-        frWear: 21, frTemp: 96 + Math.sin(tick * 0.03) * 12,
-        rlWear: 15, rlTemp: 104 + Math.cos(tick * 0.04) * 8,
-        rrWear: 16, rrTemp: 110 + Math.sin(tick * 0.05) * 8
-      },
-      flag: 0,
-      sc: demoSc,
-      pit: demoPit
-    });
-  }, 50);
+    if (d.pktCount !== undefined) {
+      const pk = document.getElementById('diagPkt');
+      if (pk) pk.textContent = d.pktCount + (d.lastPktId !== undefined ? ' (PKT #' + d.lastPktId + ')' : '');
+    }
+    if (d.connected && (d.speed !== undefined || d.rpm !== undefined || (d.lap !== undefined && d.lap > 0))) {
+      if (!liveMode) {
+        liveMode = true;
+        hideStandyMenu();
+      }
+      renderTelemetryData(d);
+    }
+  };
 </script>
+
 
 </body>
 </html>
