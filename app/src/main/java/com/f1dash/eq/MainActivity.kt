@@ -10,6 +10,9 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.net.Inet4Address
+import java.net.NetworkInterface
+
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
@@ -38,7 +41,13 @@ class MainActivity : AppCompatActivity() {
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             settings.cacheMode = WebSettings.LOAD_NO_CACHE
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+    override fun onPageFinished(view: WebView?, url: String?) {
+        val ip = readWifiIp()
+        view?.evaluateJavascript("if(window.setNetDiag) window.setNetDiag('$ip', 20777);", null)
+    }
+}
+
             webChromeClient = WebChromeClient()
             setInitialScale(100)
         }
@@ -73,4 +82,12 @@ class MainActivity : AppCompatActivity() {
         udpParser?.stopParser()
         multicastLock?.release()
     }
+private fun readWifiIp(): String {
+    val nets = NetworkInterface.getNetworkInterfaces() ?: return "0.0.0.0"
+    for (n in nets) for (a in n.inetAddresses) {
+        if (!a.isLoopbackAddress && a is Inet4Address) return a.hostAddress ?: "0.0.0.0"
+    }
+    return "0.0.0.0"
+}
+
 }
