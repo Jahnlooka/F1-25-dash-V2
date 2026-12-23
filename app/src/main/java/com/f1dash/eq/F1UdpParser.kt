@@ -38,11 +38,11 @@ private var pktCount: Long = 0
 
     override fun run() {
         try {
-            socket = DatagramSocket(null).apply {
-                reuseAddress = true
-                 broadcast = true
-                bind(InetSocketAddress("0.0.0.0", port))
-            }
+            socket = DatagramSocket(port).apply {
+    reuseAddress = true
+    broadcast = true
+}
+
             onTelemetryReady("{\"udpStatus\":\"IN ASCOLTO\"}")
 
             val buffer = ByteArray(2048)
